@@ -1,0 +1,78 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.env
+.venv/
+env/
+venv/
+ENV/
+.local/
+.uv/
+.uvv/
+
+# Dependency installers
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+.pytest_cache/
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pyre/
+
+# IDE and editor settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Replit specific
+.replit
+replit.yaml
+replit.nix
+
+# Docker
+*.log
+docker-compose.override.yml
+
+# Env files
+.env
+.env.*
+!.env.example
+
+# Data & Model checkpoints (optional, if large files are generated)
+data/
+models/
+
+# Static files (if generated dynamically)
+static/
+
+# Lock files
+*.lock
+
+# System files
+.DS_Store
+Thumbs.db
