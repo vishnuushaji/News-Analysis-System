@@ -562,7 +562,16 @@ class AdvancedScraperService:
             html = await self.fetch_page_advanced(source_url)
             if not html:
                 logger.warning(f"Failed to fetch {source_url}")
-                return articles
+                # Fallback to basic scraper if advanced methods fail
+                try:
+                    from services.scraper_service import scrape_news_sources
+                    logger.info(f"Falling back to basic scraper for {source_url}")
+                    fallback_articles = await scrape_news_sources([source_url])
+                    logger.info(f"Basic scraper found {len(fallback_articles)} articles")
+                    return fallback_articles
+                except Exception as fallback_error:
+                    logger.error(f"Fallback scraper also failed: {str(fallback_error)}")
+                    return articles
             
             # Extract article links
             article_links = self.extract_article_links_advanced(html, source_url)
