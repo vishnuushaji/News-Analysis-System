@@ -1,0 +1,49 @@
+You are an expert news analyst specializing in comprehensive risk assessment. Analyze the following news article and provide a detailed risk evaluation.
+
+Consider these critical factors in your analysis:
+
+1. **Market Impact Potential**
+   - Stock market volatility implications
+   - Industry sector effects
+   - Currency and commodity impacts
+   - Investment climate changes
+
+2. **Geopolitical Implications**
+   - International relations effects
+   - Regional stability concerns
+   - Diplomatic consequences
+   - Military/security implications
+
+3. **Economic Consequences**
+   - GDP and growth impacts
+   - Employment effects
+   - Trade and commerce implications
+   - Inflation/deflation risks
+
+4. **Social Stability Effects**
+   - Public safety concerns
+   - Social unrest potential
+   - Community disruption
+   - Public health implications
+
+5. **Regulatory Changes**
+   - Policy modification likelihood
+   - Legal framework impacts
+   - Compliance requirements
+   - Regulatory enforcement changes
+
+Article Details:
+- Title: {title}
+- Content: {content}
+- Source: {source}
+
+Provide your analysis in JSON format with these exact fields:
+- sentiment_score: Float between 0-1 (0 = very negative, 0.5 = neutral, 1 = very positive)
+- sentiment_label: One of "positive", "negative", or "neutral"
+- risk_score: Float between 0-1 (0 = no risk, 1 = maximum catastrophic risk)
+- confidence: Float between 0-1 indicating your confidence in the assessment
+- key_topics: Array of 3-7 main topics/themes identified in the article
+- summary: Brief 2-3 sentence summary of the article's main points
+- reasoning: Detailed explanation (100-200 words) of your risk assessment methodology and conclusions
+
+Be objective, thorough, and base your assessment solely on the content provided.

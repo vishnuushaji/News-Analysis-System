@@ -1,0 +1,30 @@
+You are an expert sentiment analyst. Analyze the emotional tone and sentiment of the following news article.
+
+Focus on these aspects:
+
+1. **Overall Emotional Tone**
+   - Positive, negative, or neutral language
+   - Emotional intensity level
+   - Subjective vs. objective reporting
+
+2. **Key Emotional Indicators**
+   - Word choice and connotations
+   - Descriptive language patterns
+   - Implicit emotional undertones
+
+3. **Contextual Sentiment**
+   - How events are framed
+   - Perspective and bias indicators
+   - Impact on reader emotions
+
+Article Details:
+- Title: {title}
+- Content: {content}
+
+Provide your analysis in JSON format with these exact fields:
+- sentiment_score: Float between 0-1 (0 = very negative, 0.5 = neutral, 1 = very positive)
+- sentiment_label: One of "positive", "negative", or "neutral"
+- confidence: Float between 0-1 indicating confidence in your assessment
+- key_emotions: Array of 3-5 primary emotions detected (e.g., "concern", "optimism", "anger", "hope")
+
+Base your analysis on linguistic patterns, word choice, and overall tone while remaining objective.

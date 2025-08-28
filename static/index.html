@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News Analysis System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .risk-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+        }
+        .risk-low { background-color: #d4edda; color: #155724; }
+        .risk-medium { background-color: #fff3cd; color: #856404; }
+        .risk-high { background-color: #f8d7da; color: #721c24; }
+        .risk-critical { background-color: #721c24; color: white; }
+        
+        .sentiment-positive { color: #28a745; }
+        .sentiment-negative { color: #dc3545; }
+        .sentiment-neutral { color: #6c757d; }
+        
+        .task-status {
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+        }
+        .status-pending { background-color: #ffc107; color: #000; }
+        .status-processing { background-color: #007bff; color: white; }
+        .status-completed { background-color: #28a745; color: white; }
+        .status-failed { background-color: #dc3545; color: white; }
+        
+        .article-card {
+            transition: transform 0.2s;
+        }
+        .article-card:hover {
+            transform: translateY(-2px);
+        }
+        
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- Navigation -->
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+            <div class="container">
+                <a class="navbar-brand" href="#">
+                    <i class="fas fa-newspaper me-2"></i>News Analysis System
+                </a>
+                <div class="navbar-nav ms-auto">
+                    <a class="nav-link" href="#" onclick="showTab('dashboard')">
+                        <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                    </a>
+                    <a class="nav-link" href="#" onclick="showTab('scraping')">
+                        <i class="fas fa-spider me-1"></i>Scraping
+                    </a>
+                    <a class="nav-link" href="#" onclick="showTab('analysis')">
+                        <i class="fas fa-chart-line me-1"></i>Analysis
+                    </a>
+                    <a class="nav-link" href="#" onclick="showTab('config')">
+                        <i class="fas fa-cog me-1"></i>Config
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard-tab" class="tab-content">
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card stats-card">
+                        <div class="card-body text-center">
+                            <i class="fas fa-newspaper fa-2x mb-2"></i>
+                            <h4 id="total-articles">0</h4>
+                            <p class="mb-0">Total Articles</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body text-center">
+                            <i class="fas fa-shield-alt fa-2x mb-2"></i>
+                            <h4 id="low-risk-count">0</h4>
+                            <p class="mb-0">Low Risk</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-dark">
+                        <div class="card-body text-center">
+                            <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                            <h4 id="high-risk-count">0</h4>
+                            <p class="mb-0">High Risk</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-info text-white">
+                        <div class="card-body text-center">
+                            <i class="fas fa-tasks fa-2x mb-2"></i>
+                            <h4 id="active-tasks">0</h4>
+                            <p class="mb-0">Active Tasks</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-chart-bar me-2"></i>Recent Analysis Results</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="recent-analysis" class="list-group list-group-flush">
+                                <!-- Analysis results will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-list me-2"></i>Recent Tasks</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="recent-tasks">
+                                <!-- Tasks will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scraping Tab -->
+        <div id="scraping-tab" class="tab-content" style="display: none;">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-spider me-2"></i>Start New Scraping Task</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="scraping-form">
+                                <div class="mb-3">
+                                    <label for="news-sources" class="form-label">News Sources (one per line)</label>
+                                    <textarea id="news-sources" class="form-control" rows="6" placeholder="https://www.reuters.com/world/
+https://www.bbc.com/news
+https://apnews.com/"></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="analyze-content" checked>
+                                        <label class="form-check-label" for="analyze-content">
+                                            Analyze content with LLM
+                                        </label>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-play me-1"></i>Start Scraping
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-history me-2"></i>Task History</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="task-history">
+                                <!-- Task history will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analysis Tab -->
+        <div id="analysis-tab" class="tab-content" style="display: none;">
+            <div class="row mb-3">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-filter me-2"></i>Filter Analysis Results</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <select id="risk-filter" class="form-select">
+                                        <option value="">All Risk Levels</option>
+                                        <option value="low">Low Risk</option>
+                                        <option value="medium">Medium Risk</option>
+                                        <option value="high">High Risk</option>
+                                        <option value="critical">Critical Risk</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <input type="text" id="source-filter" class="form-control" placeholder="Filter by source">
+                                </div>
+                                <div class="col-md-2">
+                                    <button class="btn btn-primary" onclick="loadAnalysisResults()">
+                                        <i class="fas fa-search me-1"></i>Filter
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-12">
+                    <div id="analysis-results">
+                        <!-- Analysis results will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Config Tab -->
+        <div id="config-tab" class="tab-content" style="display: none;">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-robot me-2"></i>LLM Configuration</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="llm-config-form">
+                                <div class="mb-3">
+                                    <label for="llm-model" class="form-label">Model</label>
+                                    <select id="llm-model" class="form-select">
+                                        <option value="gpt-5">GPT-5 (Latest)</option>
+                                        <option value="gpt-4o">GPT-4o</option>
+                                        <option value="gpt-4">GPT-4</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="temperature" class="form-label">Temperature</label>
+                                    <input type="range" id="temperature" class="form-range" min="0" max="2" step="0.1" value="0.1">
+                                    <div class="text-muted">Current: <span id="temperature-value">0.1</span></div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="max-tokens" class="form-label">Max Tokens</label>
+                                    <input type="number" id="max-tokens" class="form-control" value="1000" min="100" max="4000">
+                                </div>
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-save me-1"></i>Save Configuration
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-info-circle me-2"></i>System Information</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="system-info">
+                                <!-- System info will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Global variables
+        let currentTab = 'dashboard';
+        
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDashboard();
+            loadLLMConfig();
+            
+            // Set up form handlers
+            document.getElementById('scraping-form').addEventListener('submit', handleScrapingSubmit);
+            document.getElementById('llm-config-form').addEventListener('submit', handleLLMConfigSubmit);
+            
+            // Temperature slider handler
+            document.getElementById('temperature').addEventListener('input', function() {
+                document.getElementById('temperature-value').textContent = this.value;
+            });
+        });
+        
+        // Tab management
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.style.display = 'none';
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').style.display = 'block';
+            currentTab = tabName;
+            
+            // Load tab-specific data
+            switch(tabName) {
+                case 'dashboard':
+                    loadDashboard();
+                    break;
+                case 'scraping':
+                    loadTaskHistory();
+                    break;
+                case 'analysis':
+                    loadAnalysisResults();
+                    break;
+                case 'config':
+                    loadSystemInfo();
+                    break;
+            }
+        }
+        
+        // Dashboard functions
+        async function loadDashboard() {
+            try {
+                // Load stats
+                const statsResponse = await fetch('/api/analysis/stats');
+                const stats = await statsResponse.json();
+                
+                document.getElementById('total-articles').textContent = stats.total_articles || 0;
+                document.getElementById('low-risk-count').textContent = 
+                    (stats.risk_level_distribution?.low || 0) + (stats.risk_level_distribution?.medium || 0);
+                document.getElementById('high-risk-count').textContent = 
+                    (stats.risk_level_distribution?.high || 0) + (stats.risk_level_distribution?.critical || 0);
+                
+                // Load recent analysis
+                const analysisResponse = await fetch('/api/analysis?limit=5');
+                const analysisResults = await analysisResponse.json();
+                displayRecentAnalysis(analysisResults);
+                
+                // Load recent tasks
+                const tasksResponse = await fetch('/api/tasks');
+                const tasks = await tasksResponse.json();
+                document.getElementById('active-tasks').textContent = 
+                    tasks.filter(task => task.status === 'processing' || task.status === 'pending').length;
+                displayRecentTasks(tasks.slice(0, 5));
+                
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+        
+        function displayRecentAnalysis(results) {
+            const container = document.getElementById('recent-analysis');
+            container.innerHTML = '';
+            
+            if (results.length === 0) {
+                container.innerHTML = '<div class="text-muted text-center p-3">No analysis results yet</div>';
+                return;
+            }
+            
+            results.forEach(result => {
+                const item = document.createElement('div');
+                item.className = 'list-group-item';
+                item.innerHTML = `
+                    <div class="d-flex w-100 justify-content-between">
+                        <h6 class="mb-1">${result.article.title.substring(0, 80)}...</h6>
+                        <span class="badge risk-${result.analysis.risk_level} risk-badge">${result.analysis.risk_level.toUpperCase()}</span>
+                    </div>
+                    <p class="mb-1 text-muted">${result.analysis.summary.substring(0, 150)}...</p>
+                    <small class="sentiment-${result.analysis.sentiment_label}">
+                        <i class="fas fa-heart me-1"></i>${result.analysis.sentiment_label} sentiment
+                    </small>
+                `;
+                container.appendChild(item);
+            });
+        }
+        
+        function displayRecentTasks(tasks) {
+            const container = document.getElementById('recent-tasks');
+            container.innerHTML = '';
+            
+            if (tasks.length === 0) {
+                container.innerHTML = '<div class="text-muted text-center p-3">No tasks yet</div>';
+                return;
+            }
+            
+            tasks.forEach(task => {
+                const item = document.createElement('div');
+                item.className = 'mb-3';
+                item.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-bold">${task.id.substring(0, 8)}...</div>
+                            <small class="text-muted">${task.sources.length} sources</small>
+                        </div>
+                        <span class="task-status status-${task.status}">${task.status.toUpperCase()}</span>
+                    </div>
+                    ${task.status === 'processing' ? `
+                        <div class="progress mt-2" style="height: 4px;">
+                            <div class="progress-bar" style="width: ${task.progress}%"></div>
+                        </div>
+                    ` : ''}
+                `;
+                container.appendChild(item);
+            });
+        }
+        
+        // Scraping functions
+        async function handleScrapingSubmit(event) {
+            event.preventDefault();
+            
+            const sourcesText = document.getElementById('news-sources').value.trim();
+            const analyzeContent = document.getElementById('analyze-content').checked;
+            
+            if (!sourcesText) {
+                alert('Please enter at least one news source URL');
+                return;
+            }
+            
+            const sources = sourcesText.split('\n').filter(url => url.trim()).map(url => url.trim());
+            
+            try {
+                const response = await fetch('/api/scrape', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        sources: sources,
+                        analyze: analyzeContent
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert(`Scraping task created successfully! Task ID: ${result.task_id}`);
+                    loadTaskHistory();
+                } else {
+                    alert(`Error: ${result.detail}`);
+                }
+                
+            } catch (error) {
+                console.error('Error creating scraping task:', error);
+                alert('Error creating scraping task');
+            }
+        }
+        
+        async function loadTaskHistory() {
+            try {
+                const response = await fetch('/api/tasks');
+                const tasks = await response.json();
+                displayTaskHistory(tasks);
+            } catch (error) {
+                console.error('Error loading task history:', error);
+            }
+        }
+        
+        function displayTaskHistory(tasks) {
+            const container = document.getElementById('task-history');
+            container.innerHTML = '';
+            
+            if (tasks.length === 0) {
+                container.innerHTML = '<div class="text-muted text-center p-3">No tasks yet</div>';
+                return;
+            }
+            
+            tasks.slice(0, 10).forEach(task => {
+                const item = document.createElement('div');
+                item.className = 'card mb-3';
+                item.innerHTML = `
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="mb-0">${task.id}</h6>
+                            <span class="task-status status-${task.status}">${task.status.toUpperCase()}</span>
+                        </div>
+                        <div class="row text-muted">
+                            <div class="col-6">
+                                <small><i class="fas fa-globe me-1"></i>${task.sources.length} sources</small>
+                            </div>
+                            <div class="col-6">
+                                <small><i class="fas fa-clock me-1"></i>${new Date(task.created_at).toLocaleString()}</small>
+                            </div>
+                        </div>
+                        ${task.status === 'processing' ? `
+                            <div class="progress mt-2" style="height: 6px;">
+                                <div class="progress-bar" style="width: ${task.progress}%"></div>
+                            </div>
+                        ` : ''}
+                        ${task.status === 'completed' ? `
+                            <div class="mt-2 text-success">
+                                <small><i class="fas fa-check me-1"></i>Scraped: ${task.articles_scraped}, Analyzed: ${task.articles_analyzed}</small>
+                            </div>
+                        ` : ''}
+                        ${task.error_message ? `
+                            <div class="mt-2 text-danger">
+                                <small><i class="fas fa-exclamation-triangle me-1"></i>${task.error_message}</small>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+        
+        // Analysis functions
+        async function loadAnalysisResults() {
+            const riskFilter = document.getElementById('risk-filter')?.value || '';
+            const sourceFilter = document.getElementById('source-filter')?.value || '';
+            
+            let url = '/api/analysis?limit=20';
+            if (riskFilter) url += `&risk_level=${riskFilter}`;
+            if (sourceFilter) url += `&source=${encodeURIComponent(sourceFilter)}`;
+            
+            try {
+                const response = await fetch(url);
+                const results = await response.json();
+                displayAnalysisResults(results);
+            } catch (error) {
+                console.error('Error loading analysis results:', error);
+            }
+        }
+        
+        function displayAnalysisResults(results) {
+            const container = document.getElementById('analysis-results');
+            container.innerHTML = '';
+            
+            if (results.length === 0) {
+                container.innerHTML = '<div class="alert alert-info">No analysis results found</div>';
+                return;
+            }
+            
+            results.forEach(result => {
+                const card = document.createElement('div');
+                card.className = 'card mb-3 article-card';
+                card.innerHTML = `
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">${result.article.title}</h6>
+                        <div>
+                            <span class="badge risk-${result.analysis.risk_level} risk-badge me-2">${result.analysis.risk_level.toUpperCase()}</span>
+                            <span class="badge bg-secondary">${result.article.source}</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">${result.analysis.summary}</p>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <small class="text-muted">Risk Score:</small>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-${result.analysis.risk_level === 'low' ? 'success' : result.analysis.risk_level === 'medium' ? 'warning' : 'danger'}" 
+                                         style="width: ${result.analysis.risk_score * 100}%"></div>
+                                </div>
+                                <small>${(result.analysis.risk_score * 100).toFixed(1)}%</small>
+                            </div>
+                            <div class="col-md-4">
+                                <small class="text-muted">Sentiment:</small>
+                                <div class="sentiment-${result.analysis.sentiment_label}">
+                                    <i class="fas fa-heart me-1"></i>${result.analysis.sentiment_label} (${(result.analysis.sentiment_score * 100).toFixed(0)}%)
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <small class="text-muted">Confidence:</small>
+                                <div>${(result.analysis.confidence * 100).toFixed(0)}%</div>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <small class="text-muted">Topics:</small>
+                            <div>
+                                ${result.analysis.key_topics.map(topic => `<span class="badge bg-light text-dark me-1">${topic}</span>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+        
+        // Config functions
+        async function loadLLMConfig() {
+            try {
+                const response = await fetch('/api/config/llm');
+                const config = await response.json();
+                
+                document.getElementById('llm-model').value = config.model;
+                document.getElementById('temperature').value = config.temperature;
+                document.getElementById('temperature-value').textContent = config.temperature;
+                document.getElementById('max-tokens').value = config.max_tokens;
+                
+            } catch (error) {
+                console.error('Error loading LLM config:', error);
+            }
+        }
+        
+        async function handleLLMConfigSubmit(event) {
+            event.preventDefault();
+            
+            const config = {
+                model: document.getElementById('llm-model').value,
+                temperature: parseFloat(document.getElementById('temperature').value),
+                max_tokens: parseInt(document.getElementById('max-tokens').value)
+            };
+            
+            try {
+                const response = await fetch('/api/config/llm', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(config)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert('LLM configuration updated successfully!');
+                } else {
+                    alert(`Error: ${result.detail}`);
+                }
+                
+            } catch (error) {
+                console.error('Error updating LLM config:', error);
+                alert('Error updating configuration');
+            }
+        }
+        
+        async function loadSystemInfo() {
+            try {
+                const response = await fetch('/api/status');
+                const status = await response.json();
+                
+                const container = document.getElementById('system-info');
+                container.innerHTML = `
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <h6><i class="fas fa-heartbeat me-2"></i>System Status</h6>
+                            <span class="badge bg-success">Healthy</span>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <h6><i class="fas fa-tasks me-2"></i>Task Queue</h6>
+                            <p class="mb-1">Status: ${status.task_queue.running ? 'Running' : 'Stopped'}</p>
+                            <p class="mb-1">Pending: ${status.task_queue.pending_tasks}</p>
+                            <p class="mb-0">Total: ${status.task_queue.total_tasks}</p>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <h6><i class="fas fa-database me-2"></i>Storage</h6>
+                            <p class="mb-0">Articles: ${status.storage.total_articles}</p>
+                        </div>
+                        <div class="col-12">
+                            <h6><i class="fas fa-robot me-2"></i>LLM Config</h6>
+                            <p class="mb-1">Model: ${status.llm_config.model}</p>
+                            <p class="mb-0">Temperature: ${status.llm_config.temperature}</p>
+                        </div>
+                    </div>
+                `;
+                
+            } catch (error) {
+                console.error('Error loading system info:', error);
+            }
+        }
+    </script>
+</body>
+</html>
