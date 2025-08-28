@@ -9,7 +9,9 @@ from models.news_models import (
     ScrapingTask, AnalysisResult, NewsArticle, ScrapeRequest,
     AnalysisQuery, LLMConfig, RiskLevel, TaskStatus
 )
-from services.task_queue import task_queue
+from services.enhanced_task_queue import enhanced_task_queue, TaskPriority
+from services.mongodb_service import get_mongodb_service
+from services.redis_service import redis_service
 from services.storage_service import storage_service
 from services.llm_service import llm_service
 from config import settings, update_llm_settings
@@ -22,7 +24,7 @@ router = APIRouter()
 
 @router.post("/scrape", response_model=dict)
 async def trigger_scraping(request: ScrapeRequest):
-    """Trigger news scraping from specified sources"""
+    """Trigger enhanced news scraping from specified sources"""
     try:
         sources = request.sources or settings.default_sources
         
@@ -34,14 +36,20 @@ async def trigger_scraping(request: ScrapeRequest):
                 max_tokens=request.llm_config.max_tokens
             )
         
-        # Create scraping task
-        task_id = task_queue.create_scraping_task(sources, request.analyze)
+        # Create enhanced scraping task with high priority
+        task_id = enhanced_task_queue.create_scraping_task(
+            sources=sources,
+            analyze=request.analyze,
+            priority=TaskPriority.HIGH,
+            use_advanced_scraper=True
+        )
         
         return {
-            "message": "Scraping task created successfully",
+            "message": "Enhanced scraping task created successfully",
             "task_id": task_id,
             "sources": sources,
-            "analyze": request.analyze
+            "analyze": request.analyze,
+            "features": ["advanced_scraper", "proxy_rotation", "captcha_handling", "mongodb_storage", "redis_caching"]
         }
         
     except Exception as e:
@@ -50,8 +58,8 @@ async def trigger_scraping(request: ScrapeRequest):
 
 @router.get("/tasks/{task_id}", response_model=ScrapingTask)
 async def get_task_status(task_id: str):
-    """Get the status of a scraping task"""
-    task = task_queue.get_task(task_id)
+    """Get the status of a scraping task with real-time updates"""
+    task = enhanced_task_queue.get_task(task_id)
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     
@@ -59,8 +67,8 @@ async def get_task_status(task_id: str):
 
 @router.get("/tasks", response_model=List[ScrapingTask])
 async def get_all_tasks():
-    """Get all scraping tasks"""
-    return task_queue.get_all_tasks()
+    """Get all scraping tasks from enhanced queue"""
+    return enhanced_task_queue.get_all_tasks()
 
 # Data Retrieval Endpoints
 
@@ -68,15 +76,30 @@ async def get_all_tasks():
 async def get_articles(
     limit: int = Query(50, ge=1, le=1000),
     offset: int = Query(0, ge=0),
-    source: Optional[str] = Query(None)
+    source: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+    start_date: Optional[datetime] = Query(None),
+    end_date: Optional[datetime] = Query(None)
 ):
-    """Get scraped news articles"""
+    """Get scraped news articles with enhanced filtering"""
     try:
-        articles = storage_service.get_articles(
-            limit=limit,
-            offset=offset,
-            source=source
-        )
+        # Try MongoDB first, fallback to file storage
+        mongodb_service = get_mongodb_service()
+        if mongodb_service and mongodb_service.is_connected():
+            articles = mongodb_service.get_articles(
+                limit=limit,
+                offset=offset,
+                source=source,
+                search_text=search,
+                start_date=start_date,
+                end_date=end_date
+            )
+        else:
+            articles = storage_service.get_articles(
+                limit=limit,
+                offset=offset,
+                source=source
+            )
         return articles
     except Exception as e:
         logger.error(f"Error retrieving articles: {str(e)}")
@@ -84,10 +107,29 @@ async def get_articles(
 
 @router.get("/articles/{article_id}", response_model=NewsArticle)
 async def get_article(article_id: str):
-    """Get a specific article by ID"""
-    article = storage_service.get_article_by_id(article_id)
+    """Get a specific article by ID with caching"""
+    # Try Redis cache first
+    if redis_service.is_connected():
+        cached_article = redis_service.cache_get(f"article:{article_id}")
+        if cached_article:
+            try:
+                return NewsArticle(**cached_article)
+            except:
+                pass
+    
+    # Try MongoDB, then file storage
+    mongodb_service = get_mongodb_service()
+    if mongodb_service and mongodb_service.is_connected():
+        article = mongodb_service.get_article_by_id(article_id)
+    else:
+        article = storage_service.get_article_by_id(article_id)
+    
     if not article:
         raise HTTPException(status_code=404, detail="Article not found")
+    
+    # Cache for future requests
+    if redis_service.is_connected():
+        redis_service.cache_set(f"article:{article_id}", article.dict(), ttl=3600)
     
     return article
 
@@ -97,19 +139,33 @@ async def get_analysis_results(
     offset: int = Query(0, ge=0),
     risk_level: Optional[RiskLevel] = Query(None),
     source: Optional[str] = Query(None),
+    sentiment: Optional[str] = Query(None),
     start_date: Optional[datetime] = Query(None),
     end_date: Optional[datetime] = Query(None)
 ):
-    """Get analysis results with filtering options"""
+    """Get analysis results with enhanced filtering"""
     try:
-        results = storage_service.get_analysis_results(
-            limit=limit,
-            offset=offset,
-            risk_level=risk_level,
-            source=source,
-            start_date=start_date,
-            end_date=end_date
-        )
+        # Try MongoDB first, fallback to file storage
+        mongodb_service = get_mongodb_service()
+        if mongodb_service and mongodb_service.is_connected():
+            results = mongodb_service.get_analysis_results(
+                limit=limit,
+                offset=offset,
+                risk_level=risk_level,
+                source=source,
+                sentiment=sentiment,
+                start_date=start_date,
+                end_date=end_date
+            )
+        else:
+            results = storage_service.get_analysis_results(
+                limit=limit,
+                offset=offset,
+                risk_level=risk_level,
+                source=source,
+                start_date=start_date,
+                end_date=end_date
+            )
         return results
     except Exception as e:
         logger.error(f"Error retrieving analysis results: {str(e)}")
@@ -117,9 +173,25 @@ async def get_analysis_results(
 
 @router.get("/analysis/stats")
 async def get_analysis_stats():
-    """Get analysis statistics"""
+    """Get analysis statistics with caching"""
     try:
-        stats = storage_service.get_analysis_stats()
+        # Try Redis cache first
+        if redis_service.is_connected():
+            cached_stats = redis_service.get_cached_analysis_stats()
+            if cached_stats:
+                return cached_stats
+        
+        # Generate fresh stats
+        mongodb_service = get_mongodb_service()
+        if mongodb_service and mongodb_service.is_connected():
+            stats = mongodb_service.get_analysis_stats()
+        else:
+            stats = storage_service.get_analysis_stats()
+        
+        # Cache the results
+        if redis_service.is_connected():
+            redis_service.cache_analysis_stats(stats)
+        
         return stats
     except Exception as e:
         logger.error(f"Error retrieving stats: {str(e)}")

@@ -32,20 +32,10 @@ class MongoDBService:
     def _connect(self):
         """Establish MongoDB connection with retry logic"""
         try:
-            # Configure client with replica set options
+            # Simple MongoDB client configuration for development
             self.client = MongoClient(
                 self.mongo_uri,
-                serverSelectionTimeoutMS=5000,
-                connectTimeoutMS=10000,
-                socketTimeoutMS=10000,
-                retryWrites=True,
-                retryReads=True,
-                maxPoolSize=50,
-                minPoolSize=5,
-                # Replica set configuration for high availability
-                readPreference='primaryPreferred',
-                readConcern={'level': 'majority'},
-                writeConcern={'w': 'majority', 'wtimeout': 5000}
+                serverSelectionTimeoutMS=5000
             )
             
             # Test connection
@@ -57,9 +47,9 @@ class MongoDBService:
             
             logger.info("Successfully connected to MongoDB")
             
-        except ConnectionFailure as e:
-            logger.error(f"Failed to connect to MongoDB: {str(e)}")
-            # Fallback to file-based storage
+        except Exception as e:
+            logger.warning(f"MongoDB not available: {str(e)}")
+            # Gracefully fallback to file-based storage
             self.client = None
             self.db = None
     
@@ -441,5 +431,12 @@ class MongoDBService:
             self.client.close()
             logger.info("MongoDB connection closed")
 
-# Global MongoDB service instance
-mongodb_service = MongoDBService()
+# Global MongoDB service instance - initialize lazily to prevent startup errors
+mongodb_service = None
+
+def get_mongodb_service():
+    """Get MongoDB service instance with lazy initialization"""
+    global mongodb_service
+    if mongodb_service is None:
+        mongodb_service = MongoDBService()
+    return mongodb_service

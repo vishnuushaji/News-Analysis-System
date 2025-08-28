@@ -11,7 +11,7 @@ from enum import Enum
 from models.news_models import ScrapingTask, TaskStatus, NewsArticle, AnalysisResult
 from services.advanced_scraper_service import scrape_news_sources_advanced
 from services.llm_service import llm_service
-from services.mongodb_service import mongodb_service
+from services.mongodb_service import get_mongodb_service
 from services.redis_service import redis_service
 from config import settings
 
@@ -44,7 +44,8 @@ class EnhancedTaskQueue:
     def _load_tasks_from_storage(self):
         """Load existing tasks from MongoDB on startup"""
         try:
-            if mongodb_service.is_connected():
+            mongodb_service = get_mongodb_service()
+            if mongodb_service and mongodb_service.is_connected():
                 stored_tasks = mongodb_service.get_scraping_tasks(limit=100)
                 for task in stored_tasks:
                     self.tasks[task.id] = task
@@ -74,7 +75,8 @@ class EnhancedTaskQueue:
         """Save task to both MongoDB and Redis"""
         try:
             # Save to MongoDB for persistence
-            if mongodb_service.is_connected():
+            mongodb_service = get_mongodb_service()
+            if mongodb_service and mongodb_service.is_connected():
                 mongodb_service.save_scraping_task(task)
             
             # Cache in Redis for fast access
@@ -178,7 +180,8 @@ class EnhancedTaskQueue:
                     logger.error(f"Error parsing cached task {task_id}: {str(e)}")
         
         # Check MongoDB
-        if mongodb_service.is_connected():
+        mongodb_service = get_mongodb_service()
+        if mongodb_service and mongodb_service.is_connected():
             stored_tasks = mongodb_service.get_scraping_tasks(limit=1)
             for task in stored_tasks:
                 if task.id == task_id:
@@ -193,7 +196,8 @@ class EnhancedTaskQueue:
         all_tasks = list(self.tasks.values())
         
         # Add tasks from MongoDB that might not be in memory
-        if mongodb_service.is_connected():
+        mongodb_service = get_mongodb_service()
+        if mongodb_service and mongodb_service.is_connected():
             stored_tasks = mongodb_service.get_scraping_tasks(limit=100)
             stored_task_ids = {task.id for task in stored_tasks}
             memory_task_ids = {task.id for task in all_tasks}
@@ -288,7 +292,8 @@ class EnhancedTaskQueue:
             
             if articles:
                 # Save articles to MongoDB
-                if mongodb_service.is_connected():
+                mongodb_service = get_mongodb_service()
+                if mongodb_service and mongodb_service.is_connected():
                     mongodb_service.save_articles(articles)
                     logger.info(f"{worker_name}: Saved {len(articles)} articles to MongoDB")
                 else:
@@ -321,7 +326,8 @@ class EnhancedTaskQueue:
                                 results.append(result)
                         
                         # Save to MongoDB or file storage
-                        if mongodb_service.is_connected():
+                        mongodb_service = get_mongodb_service()
+                        if mongodb_service and mongodb_service.is_connected():
                             mongodb_service.save_analysis_results(results)
                             logger.info(f"{worker_name}: Saved {len(results)} analysis results to MongoDB")
                         else:
