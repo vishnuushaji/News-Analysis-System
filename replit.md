@@ -1,80 +1,87 @@
-# News Analysis System
+# Overview
 
-## Overview
+This is a comprehensive Python-based news analysis system that combines web scraping, AI-powered content analysis, and real-time risk assessment. The system scrapes news articles from multiple sources, analyzes them using Google's Gemini AI for sentiment and risk scoring, and provides a web interface for managing tasks and viewing results. It's designed with high availability in mind, featuring multiple storage backends and advanced scraping techniques.
 
-This is a comprehensive news analysis system built with FastAPI that scrapes news articles from various sources, analyzes them using LLMs (Large Language Models), and assigns risk scores. The system provides real-time news monitoring capabilities with sentiment analysis and risk assessment features. It uses a file-based storage approach with JSON files and includes a web interface for managing scraping tasks and viewing analysis results.
-
-## User Preferences
+# User Preferences
 
 Preferred communication style: Simple, everyday language.
 
-## System Architecture
+# System Architecture
 
-### Backend Framework
-- **FastAPI**: Modern, fast web framework for building APIs with automatic documentation
-- **Uvicorn**: ASGI server for running the FastAPI application
-- **Async/Await Pattern**: Used throughout for handling concurrent operations like web scraping
+## Core Framework
+- **FastAPI**: Modern REST API framework with automatic documentation
+- **Python 3.11+**: Primary runtime environment
+- **Async/Await**: Asynchronous processing throughout the application
 
-### News Scraping System
-- **Aiohttp**: Asynchronous HTTP client for concurrent web scraping
-- **Trafilatura**: Content extraction library for parsing news articles
-- **BeautifulSoup**: HTML parsing for extracting article links and metadata
-- **Rate Limiting**: Configurable concurrent request limits and timeouts to respect website policies
+## Web Scraping Strategy
+The system implements a multi-tier scraping approach:
+- **Basic Scraper**: Uses aiohttp and trafilatura for standard content extraction
+- **Advanced Scraper**: Employs Selenium, undetected Chrome, and Pyppeteer for complex sites
+- **Stealth Techniques**: Proxy rotation, user agent spoofing, and CAPTCHA handling
+- **Content Extraction**: Multiple fallback strategies using BeautifulSoup and trafilatura
 
-### LLM Integration
-- **OpenAI GPT-5**: Latest OpenAI model for content analysis and risk assessment
-- **Structured Prompts**: Template-based prompting system for consistent analysis
-- **Dual Analysis Types**: Separate prompts for sentiment analysis and comprehensive risk assessment
+## AI Analysis Pipeline
+- **Google Gemini Integration**: Uses gemini-2.5-flash model for content analysis
+- **Multi-Factor Risk Assessment**: Evaluates market impact, geopolitical implications, economic consequences, social stability, and regulatory changes
+- **Sentiment Analysis**: Provides scored sentiment analysis with confidence metrics
+- **Template-Driven Prompts**: Configurable prompt templates for different analysis types
 
-### Data Storage
-- **File-Based Storage**: JSON files for persisting articles and analysis results
-- **Local Data Directory**: Simple file system approach without external database dependencies
-- **Data Models**: Pydantic models for type safety and validation
+## Task Processing Architecture
+- **Enhanced Task Queue**: Redis-backed queue system with MongoDB persistence
+- **Priority-Based Processing**: Configurable task priorities (LOW, NORMAL, HIGH, URGENT)
+- **Concurrent Workers**: Multiple worker processes for parallel task execution
+- **Graceful Fallback**: Falls back to in-memory queue if Redis is unavailable
 
-### Task Management
-- **In-Memory Queue**: Simple task queue for managing scraping and analysis jobs
-- **Background Processing**: Asynchronous task execution with status tracking
-- **Task Status Monitoring**: Real-time updates on scraping and analysis progress
+## Storage Strategy
+Triple-tier storage architecture with automatic fallback:
+1. **MongoDB**: Primary persistent storage for production
+2. **Redis**: High-performance caching and queue management
+3. **JSON Files**: Fallback storage when database services are unavailable
 
-### Risk Assessment Framework
-- **Multi-Factor Analysis**: Evaluates market impact, geopolitical implications, economic consequences, social stability, and regulatory changes
-- **Configurable Thresholds**: Customizable risk level boundaries (low/medium/high/critical)
-- **Confidence Scoring**: Uncertainty quantification for analysis results
+## Web Interface
+- **Bootstrap 5**: Responsive dashboard for task management
+- **Real-time Updates**: Dynamic status updates and result display
+- **Static File Serving**: FastAPI serves the frontend directly
 
-### Configuration Management
-- **Pydantic Settings**: Type-safe configuration with environment variable support
-- **Default Sources**: Pre-configured news sources (Reuters, BBC, AP News, CNN)
-- **Flexible LLM Config**: Runtime adjustable model parameters
+## Configuration Management
+- **Environment Variables**: API keys and service configurations
+- **Pydantic Settings**: Type-safe configuration management
+- **Template System**: Customizable analysis prompts stored as text files
 
-### Web Interface
-- **Bootstrap Frontend**: Responsive web interface for system interaction
-- **Real-time Updates**: Dynamic status updates and result visualization
-- **Static File Serving**: FastAPI static file mounting for frontend assets
+## Deployment Architecture
+- **Vercel Integration**: Serverless deployment configuration with Python 3.11
+- **Health Checks**: Built-in health monitoring endpoints
+- **Logging**: Structured logging throughout the application
 
-## External Dependencies
+# External Dependencies
 
-### AI/ML Services
-- **OpenAI API**: GPT-5 model for natural language processing and risk analysis
-- **OpenAI Python Client**: Official SDK for API communication
+## AI Services
+- **Google Gemini API**: Content analysis and risk assessment (requires GOOGLE_API_KEY)
+- **Google AI Client Library**: Python SDK for Gemini integration
 
-### Web Technologies
-- **News Websites**: Reuters, BBC, AP News, CNN as default scraping targets
-- **HTTP/HTTPS**: Standard web protocols for content retrieval
+## Database Services
+- **MongoDB**: Primary document storage (optional, graceful fallback)
+- **Redis**: Caching and queue management (optional, graceful fallback)
 
-### Python Libraries
-- **FastAPI**: Web framework and API development
+## Web Scraping Libraries
+- **aiohttp**: Asynchronous HTTP client for basic scraping
+- **Selenium**: Browser automation for complex sites
+- **Pyppeteer**: Headless Chrome automation
+- **undetected-chromedriver**: Stealth browser automation
+- **trafilatura**: Content extraction and cleaning
+- **BeautifulSoup**: HTML parsing and manipulation
+- **fake-useragent**: User agent rotation for stealth scraping
+
+## Web Framework
+- **FastAPI**: Modern Python web framework
+- **uvicorn**: ASGI server for FastAPI applications
 - **Pydantic**: Data validation and settings management
-- **Aiohttp**: Asynchronous HTTP client operations
-- **Trafilatura**: Article content extraction
-- **BeautifulSoup4**: HTML parsing and manipulation
-- **Uvicorn**: ASGI server implementation
 
-### Frontend Dependencies
-- **Bootstrap 5.3.0**: CSS framework via CDN
-- **Font Awesome 6.4.0**: Icon library via CDN
-- **Standard Web APIs**: Browser-based JavaScript functionality
+## Frontend Libraries
+- **Bootstrap 5**: CSS framework for responsive design
+- **Font Awesome**: Icon library for UI elements
 
-### Development Tools
-- **Python Logging**: Built-in logging framework for system monitoring
-- **JSON**: Standard data serialization format
-- **Environment Variables**: Configuration through .env files
+## Utility Libraries
+- **python-dotenv**: Environment variable management
+- **pymongo**: MongoDB Python driver
+- **redis-py**: Redis Python client
